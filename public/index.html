@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CrossMail MCP — Hub Multi-IMAP & Gmail Read-Only para IA</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .pill-green { background: var(--green-bg); color: var(--green); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber); }
+    .pill-red { background: var(--red-bg); color: var(--red); }
+    .tabs {
+      display: flex; gap: 8px; margin: 24px 0 20px; border-bottom: 1px solid var(--border);
+      padding-bottom: 12px; flex-wrap: wrap;
+    }
+    .tab {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+    .tab.active { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    h2 { margin: 0 0 6px; font-size: 18px; }
+    h3 { margin: 0 0 8px; font-size: 15px; }
+    p.muted { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-weight: 600;
+      font-size: 13px; cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: var(--red-bg); border-color: rgba(239,68,68,0.35); color: #fca5a5; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    input, textarea, select {
+      width: 100%; background: #0f172a; border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); padding: 9px 12px; font-size: 13px;
+      font-family: inherit;
+    }
+    input[type="checkbox"] { width: auto; }
+    .hint-box {
+      background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #bfdbfe; margin-top: 8px;
+    }
+    .grid-2-tight { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .space-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .account-item {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .tag {
+      display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+      background: var(--surface-2); color: #cbd5e1; margin-right: 6px; margin-top: 4px;
+    }
+    .tag-block { background: var(--red-bg); color: #fca5a5; }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
+    }
+    code { padding: 2px 6px; font-size: 12px; }
+    pre { padding: 12px; font-size: 12px; overflow-x: auto; color: #cbd5e1; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .result-card {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; margin-top: 10px; cursor: pointer;
+    }
+    .result-card:hover { border-color: var(--accent); }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--surface-2);
+      border: 1px solid var(--accent); padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; display: none; z-index: 50;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center;
+      z-index: 100; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 400px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+    }
+    .account-test-msg { font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2>Acesso ao Dashboard</h2>
+      <p class="muted">Este servidor está protegido por <code>DASHBOARD_PASSWORD</code>. Informe a senha para gerenciar suas contas IMAP.</p>
+      <form id="authForm">
+        <label>Senha do Dashboard</label>
+        <input id="authPasswordInput" type="password" autocomplete="current-password" placeholder="••••••••" required />
+        <p id="authError" style="color: var(--red); font-size: 12px; margin: 8px 0 0; display: none;"></p>
+        <div class="row" style="margin-top: 14px;">
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Desbloquear Dashboard</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <header>
+    <div class="container header-inner">
+      <div class="brand">
+        <span>Super MCP</span>
+        <span class="pill pill-green">Modular · CrossMail</span>
+      </div>
+      <div class="row">
+        <span id="providerBadge" class="pill pill-amber">Carregando...</span>
+        <button id="btnLogout" class="btn btn-sm" style="display:none;">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 48px;">
+    <div class="tabs">
+      <button class="tab active" data-tab="accounts">CrossMail (Contas & Privacy)</button>
+      <button class="tab" data-tab="modules">Módulos MCP</button>
+      <button class="tab" data-tab="mcp">Conectar na IA (MCP)</button>
+      <button class="tab" data-tab="playground">Playground CrossMail</button>
+      <button class="tab" data-tab="audit">Audit Log</button>
+    </div>
+
+    <!-- TAB 1: ACCOUNTS -->
+    <section id="tab-accounts" class="section active">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="space-between" style="margin-bottom: 12px;">
+            <div>
+              <h2>Contas Conectadas</h2>
+              <p class="muted" style="margin-bottom: 0;">Adicione quantas contas IMAP quiser — todas acessíveis via 1 única URL MCP.</p>
+            </div>
+            <div class="row">
+              <button id="btnTestAllImap" class="btn btn-sm" style="display:none;">Testar Todas IMAP</button>
+              <button id="btnNewImap" class="btn btn-primary btn-sm">+ Nova Conta IMAP</button>
+              <button id="btnTrutoConnect" class="btn btn-sm" style="display:none;">+ Gmail (Truto)</button>
+            </div>
+          </div>
+          <div id="accountsList"></div>
+        </div>
+
+        <div class="card">
+          <h2 id="formTitle">Editar / Adicionar Conta</h2>
+          <p class="muted">Conecte via <strong>IMAP + Senha de Aplicativo</strong> (Gmail, iCloud, Fastmail, etc.), Truto OAuth ou Mock, e defina regras do Privacy Guard.</p>
+          <form id="accountForm">
+            <input type="hidden" id="accId" />
+            <label>Provedor</label>
+            <select id="accProvider">
+              <option value="imap">IMAP + Senha de Aplicativo (Gmail, iCloud, Fastmail, Custom)</option>
+              <option value="truto_gmail">Gmail via Truto OAuth</option>
+              <option value="mock_gmail">Demo (Mock)</option>
+            </select>
+
+            <label>Alias amigável (usado pela IA)</label>
+            <input id="accAlias" placeholder="ex: pessoal, agencia, cliente-acme" required />
+            <label>E-mail</label>
+            <input id="accEmail" type="email" placeholder="voce@gmail.com" required />
+
+            <div id="externalIdGroup" style="display:none;">
+              <label>External Account ID (Truto ou Mock)</label>
+              <input id="accExternalId" placeholder="ex: mock-pessoal ou id do Truto" />
+            </div>
+
+            <div id="imapFieldsGroup">
+              <label>Preset do Servidor IMAP</label>
+              <select id="imapPreset"></select>
+              <div id="imapPresetHint" class="hint-box" style="display:none;"></div>
+
+              <div class="grid-2-tight">
+                <div>
+                  <label>Host IMAP</label>
+                  <input id="imapHost" placeholder="imap.gmail.com" />
+                </div>
+                <div>
+                  <label>Porta</label>
+                  <input id="imapPort" type="number" value="993" />
+                </div>
+              </div>
+
+              <div class="grid-2-tight">
+                <div>
+                  <label>Usuário IMAP (opcional — padrão: mesmo e-mail)</label>
+                  <input id="imapUsername" placeholder="voce@gmail.com" />
+                </div>
+                <div>
+                  <label>Pasta padrão</label>
+                  <input id="imapMailbox" value="INBOX" placeholder="INBOX" />
+                </div>
+              </div>
+
+              <label>Outras pastas monitoradas (separadas por vírgula — ex: Nagios, Alertas)</label>
+              <input id="imapExtraMailboxes" placeholder="Nagios, Alertas, Financeiro" />
+
+              <label>Senha de Aplicativo (armazenada criptografada AES-256-GCM)</label>
+              <input id="imapPassword" type="password" autocomplete="new-password" placeholder="xxxx xxxx xxxx xxxx" />
+
+              <label class="row" style="margin-top: 10px; cursor: pointer;">
+                <input id="imapSecure" type="checkbox" checked />
+                <span>Usar SSL/TLS direto (porta 993)</span>
+              </label>
+
+              <div class="row" style="margin-top: 10px;">
+                <button type="button" id="btnTestImap" class="btn btn-sm">Testar Conexão IMAP</button>
+                <span id="imapTestStatus" style="font-size: 12px; color: var(--muted);"></span>
+              </div>
+              <div id="imapDiscoveredFolders" style="display:none; margin-top: 8px;"></div>
+            </div>
+
+            <label>Descrição de contexto (ajuda a IA a entender esta caixa)</label>
+            <textarea id="accDescription" rows="2" placeholder="Contratos, notas fiscais e clientes..."></textarea>
+            <label>Privacy Guard — Labels/Pastas bloqueadas (separadas por vírgula)</label>
+            <input id="accExcludedLabels" placeholder="Confidencial, Bancos, RH" />
+            <label>Privacy Guard — Remetentes/domínios bloqueados (separados por vírgula)</label>
+            <input id="accExcludedSenders" placeholder="banco.com.br, folha@empresa.com" />
+            <div class="row" style="margin-top: 16px;">
+              <button type="submit" class="btn btn-primary">Salvar Conta</button>
+              <button type="button" id="btnResetForm" class="btn">Limpar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: MODULES -->
+    <section id="tab-modules" class="section">
+      <div class="card">
+        <div class="space-between" style="margin-bottom: 12px;">
+          <div>
+            <h2>Módulos do Super MCP</h2>
+            <p class="muted" style="margin-bottom: 0;">Todos os módulos ativos são expostos juntos em <code>/mcp</code> e individualmente em <code>/mcp/&lt;modulo&gt;</code>.</p>
+          </div>
+          <button id="btnRefreshModules" class="btn btn-sm">Atualizar</button>
+        </div>
+        <div id="modulesList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MCP CONNECTION -->
+    <section id="tab-mcp" class="section">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>Endpoint MCP Remoto</h2>
+          <p class="muted">Compatível com OAuth 2.1 (Gemini Connected Apps, Claude, ChatGPT) e Bearer Token (Cursor, Claude Code).</p>
+          <label>URL do Servidor MCP</label>
+          <div class="row">
+            <input id="mcpUrlInput" readonly />
+            <button id="btnCopyMcpUrl" class="btn btn-primary">Copiar URL</button>
+          </div>
+
+          <div id="oauthRestrictedBox" class="hint-box" style="display:none; margin-top: 14px;">
+            <strong>Acesso Restrito Ativo (Client ID + Client Secret)</strong><br />
+            Registro dinâmico (<code>/oauth/register</code>) desabilitado. Informe este <strong>Client ID</strong> e o <code>OAUTH_CLIENT_SECRET</code> do seu <code>.env</code> no cliente MCP:<br />
+            <code id="oauthClientIdValue" style="display:inline-block; margin-top:6px;"></code>
+          </div>
+
+          <h3 style="margin-top: 20px;">Como conectar</h3>
+          <p class="muted"><strong>Gemini Web:</strong> Configurações → Apps conectados (Connected Apps) → Adicionar Custom App → cole a URL acima e informe Client ID + Client Secret (se restrito).</p>
+          <p class="muted"><strong>Claude / ChatGPT:</strong> Configurações → Conectores / MCP → Adicionar servidor remoto com a URL acima e Client ID + Client Secret.</p>
+          <p class="muted"><strong>Claude Code / Cursor (via API Token):</strong></p>
+          <pre id="cliSnippet"></pre>
+        </div>
+
+        <div class="card">
+          <div class="space-between">
+            <div>
+              <h2>API Tokens & Kill Switch</h2>
+              <p class="muted">Gere tokens para clientes CLI ou revogue todas as sessões ativas em 1 clique.</p>
+            </div>
+            <button id="btnKillSwitch" class="btn btn-danger">Kill Switch (Revogar Tudo)</button>
+          </div>
+
+          <form id="tokenForm" class="row" style="margin-bottom: 14px;">
+            <input id="tokenLabel" placeholder="Nome do token (ex: Claude Code MacBook)" style="flex:1;" />
+            <button type="submit" class="btn btn-primary">Gerar Token</button>
+          </form>
+
+          <div id="newTokenBox" style="display:none; margin-bottom: 14px;">
+            <p class="muted" style="color: var(--green); margin-bottom: 6px;">Copie agora — este token não será exibido novamente:</p>
+            <pre id="newTokenValue"></pre>
+          </div>
+
+          <div id="tokensList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PLAYGROUND -->
+    <section id="tab-playground" class="section">
+      <div class="card">
+        <h2>Playground de Referência Cruzada</h2>
+        <p class="muted">Teste buscas em paralelo entre todas as contas exatamente como a IA fará via <code>search_emails</code> e <code>get_thread</code>.</p>
+        <form id="searchForm" class="row">
+          <input id="searchQuery" placeholder="ex: fatura, Acme, boleto, contrato..." style="flex:1;" />
+          <button type="submit" class="btn btn-primary">Buscar em Todas as Contas</button>
+        </form>
+        <div id="searchWarnings" style="margin-top: 10px;"></div>
+        <div id="searchResults"></div>
+        <div id="threadViewer" style="display:none; margin-top: 18px;">
+          <h3>Conteúdo Limpo da Thread (como a IA recebe)</h3>
+          <pre id="threadContent"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AUDIT LOG -->
+    <section id="tab-audit" class="section">
+      <div class="card">
+        <div class="space-between" style="margin-bottom: 10px;">
+          <div>
+            <h2>Activity / Audit Log</h2>
+            <p class="muted" style="margin-bottom:0;">Registro de metadados de cada chamada MCP (nenhum texto de e-mail é armazenado).</p>
+          </div>
+          <button id="btnRefreshAudit" class="btn">Atualizar</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Tool</th>
+              <th>Contas</th>
+              <th>Query</th>
+              <th>Resultados</th>
+              <th>Latência</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const AUTH_STORAGE_KEY = "crossmail_dashboard_password";
+    const BASE_PATH = window.location.pathname.replace(/\/+$/, "");
+    const state = { status: null, accounts: [], presets: [] };
+
+    function getDashboardPassword() {
+      return sessionStorage.getItem(AUTH_STORAGE_KEY) || "";
+    }
+
+    function openAuthModal(errorMsg = "") {
+      const modal = document.getElementById("authModal");
+      const errEl = document.getElementById("authError");
+      modal.classList.add("open");
+      if (errorMsg) {
+        errEl.textContent = errorMsg;
+        errEl.style.display = "block";
+      } else {
+        errEl.style.display = "none";
+      }
+      document.getElementById("authPasswordInput").focus();
+    }
+
+    function closeAuthModal() {
+      document.getElementById("authModal").classList.remove("open");
+      document.getElementById("authError").style.display = "none";
+      document.getElementById("authPasswordInput").value = "";
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3000);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function api(path, options = {}) {
+      const pwd = getDashboardPassword();
+      const headers = {
+        "Content-Type": "application/json",
+        ...(pwd ? { "x-dashboard-password": pwd } : {}),
+        ...(options.headers || {}),
+      };
+      const url = path.startsWith("http") ? path : `${BASE_PATH}${path}`;
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        openAuthModal(pwd ? "Senha incorreta. Tente novamente." : "");
+        throw new Error(data.error || "Autenticação necessária");
+      }
+      if (!res.ok) throw new Error(data.error || "Erro na requisição");
+      return data;
+    }
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const candidate = document.getElementById("authPasswordInput").value;
+      sessionStorage.setItem(AUTH_STORAGE_KEY, candidate);
+      try {
+        await bootstrap();
+        closeAuthModal();
+        document.getElementById("btnLogout").style.display = "inline-flex";
+      } catch {
+        sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      }
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      document.getElementById("btnLogout").style.display = "none";
+      openAuthModal();
+    });
+
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+        if (btn.dataset.tab === "audit") loadAuditLogs();
+        if (btn.dataset.tab === "mcp") loadTokens();
+      });
+    });
+
+    function syncProviderFields() {
+      const provider = document.getElementById("accProvider").value;
+      const isImap = provider === "imap";
+      document.getElementById("imapFieldsGroup").style.display = isImap ? "block" : "none";
+      document.getElementById("externalIdGroup").style.display = isImap ? "none" : "block";
+      document.getElementById("accExternalId").required = !isImap;
+      document.getElementById("imapHost").required = isImap;
+      document.getElementById("imapPort").required = isImap;
+      const isEditing = Boolean(document.getElementById("accId").value);
+      document.getElementById("imapPassword").required = isImap && !isEditing;
+      document.getElementById("imapPassword").placeholder = isEditing
+        ? "Deixe em branco para manter a senha atual"
+        : "xxxx xxxx xxxx xxxx";
+    }
+
+    function applyImapPreset(presetId) {
+      const preset = state.presets.find((p) => p.id === presetId);
+      if (!preset) return;
+      if (preset.host) document.getElementById("imapHost").value = preset.host;
+      document.getElementById("imapPort").value = String(preset.port || 993);
+      document.getElementById("imapSecure").checked = Boolean(preset.secure);
+      if (preset.defaultMailbox) document.getElementById("imapMailbox").value = preset.defaultMailbox;
+      const hintEl = document.getElementById("imapPresetHint");
+      if (preset.appPasswordHint) {
+        hintEl.textContent = preset.appPasswordHint;
+        hintEl.style.display = "block";
+      } else {
+        hintEl.style.display = "none";
+      }
+    }
+
+    async function loadPresets() {
+      const data = await api("/api/imap/presets");
+      state.presets = data.presets || [];
+      const select = document.getElementById("imapPreset");
+      select.innerHTML = state.presets
+        .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`)
+        .join("");
+      if (state.presets.length > 0) {
+        applyImapPreset(state.presets[0].id);
+      }
+    }
+
+    document.getElementById("accProvider").addEventListener("change", syncProviderFields);
+    document.getElementById("imapPreset").addEventListener("change", (e) => applyImapPreset(e.target.value));
+
+    // Auto-detect IMAP preset and suggest alias when typing email on new account
+    document.getElementById("accEmail").addEventListener("blur", () => {
+      if (document.getElementById("accId").value) return;
+      const email = document.getElementById("accEmail").value.trim().toLowerCase();
+      if (!email.includes("@")) return;
+      const [localPart, domain] = email.split("@");
+      const aliasInput = document.getElementById("accAlias");
+      if (!aliasInput.value.trim() && localPart) {
+        aliasInput.value = localPart.replace(/[^a-z0-9_-]/g, "-").slice(0, 24);
+      }
+      if (document.getElementById("accProvider").value !== "imap") return;
+      let detectedPreset = null;
+      if (domain === "gmail.com" || domain === "googlemail.com") detectedPreset = "gmail";
+      else if (domain === "icloud.com" || domain === "me.com" || domain === "mac.com") detectedPreset = "icloud";
+      else if (domain === "fastmail.com" || domain === "fastmail.fm") detectedPreset = "fastmail";
+      else if (domain.startsWith("yahoo.")) detectedPreset = "yahoo";
+      else if (domain === "zoho.com" || domain === "zohomail.com") detectedPreset = "zoho";
+      if (detectedPreset && state.presets.some((p) => p.id === detectedPreset)) {
+        document.getElementById("imapPreset").value = detectedPreset;
+        applyImapPreset(detectedPreset);
+      }
+    });
+
+    async function loadStatus() {
+      const data = await api("/api/status");
+      state.status = data;
+      const badge = document.getElementById("providerBadge");
+      if (data.mailProvider === "truto") {
+        badge.textContent = data.trutoConfigured ? "Truto OAuth + IMAP" : "Truto sem Token";
+        badge.className = `pill ${data.trutoConfigured ? "pill-green" : "pill-amber"}`;
+      } else if (data.mailProvider === "imap") {
+        badge.textContent = "IMAP Read-Only Ativo";
+        badge.className = "pill pill-green";
+      } else {
+        badge.textContent = "Modo Demo (Mock + IMAP)";
+        badge.className = "pill pill-amber";
+      }
+
+      document.getElementById("btnTrutoConnect").style.display = data.trutoConfigured ? "inline-flex" : "none";
+      if (getDashboardPassword()) {
+        document.getElementById("btnLogout").style.display = "inline-flex";
+      }
+
+      const restrictedBox = document.getElementById("oauthRestrictedBox");
+      if (data.oauthRestricted && data.oauthClientId) {
+        document.getElementById("oauthClientIdValue").textContent = data.oauthClientId;
+        restrictedBox.style.display = "block";
+      } else {
+        restrictedBox.style.display = "none";
+      }
+
+      document.getElementById("mcpUrlInput").value = data.mcpEndpoint;
+      document.getElementById("cliSnippet").textContent = JSON.stringify({
+        mcpServers: {
+          crossmail: {
+            url: data.mcpEndpoint,
+            headers: { Authorization: "Bearer <SEU_API_TOKEN>" }
+          }
+        }
+      }, null, 2);
+    }
+
+    function providerBadgeText(acc) {
+      if (acc.provider === "imap") {
+        return acc.imap ? `IMAP · ${acc.imap.host}:${acc.imap.port}` : "IMAP";
+      }
+      if (acc.provider === "truto_gmail") return "Truto OAuth";
+      return "Mock";
+    }
+
+    async function loadAccounts() {
+      const data = await api("/api/accounts");
+      state.accounts = data.accounts;
+      const hasImap = data.accounts.some((a) => a.provider === "imap");
+      document.getElementById("btnTestAllImap").style.display = hasImap ? "inline-flex" : "none";
+
+      const container = document.getElementById("accountsList");
+      if (data.accounts.length === 0) {
+        container.innerHTML = `<p class="muted">Nenhuma conta conectada ainda. Use o formulário ao lado para adicionar sua primeira conta IMAP.</p>`;
+        return;
+      }
+      container.innerHTML = data.accounts.map((acc) => `
+        <div class="account-item">
+          <div class="space-between">
+            <div>
+              <strong>@${escapeHtml(acc.alias)}</strong>
+              <span style="color:var(--muted); font-size:13px;"> · ${escapeHtml(acc.email)}</span>
+            </div>
+            <div class="row">
+              <span class="tag">${escapeHtml(providerBadgeText(acc))}</span>
+              <span class="pill ${acc.status === "active" ? "pill-green" : "pill-red"}">${escapeHtml(acc.status)}</span>
+              ${acc.provider === "imap" ? `<button class="btn btn-sm" onclick="testSavedImapAccount('${acc.id}')">Testar</button>` : ""}
+              <button class="btn btn-sm" onclick="editAccount('${acc.id}')">Editar</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteAccount('${acc.id}')">Remover</button>
+            </div>
+          </div>
+          ${acc.description ? `<p class="muted" style="margin:6px 0 4px;">${escapeHtml(acc.description)}</p>` : ""}
+          <div>
+            ${acc.provider === "imap" && acc.imap ? (acc.imap.mailboxes?.length ? acc.imap.mailboxes : [acc.imap.mailbox]).map((m) => `<span class="tag">Pasta: ${escapeHtml(m)}</span>`).join("") : ""}
+            ${acc.excludedLabels.map((l) => `<span class="tag tag-block">Bloq. label: ${escapeHtml(l)}</span>`).join("")}
+            ${acc.excludedSenders.map((s) => `<span class="tag tag-block">Bloq. remetente: ${escapeHtml(s)}</span>`).join("")}
+          </div>
+          <div id="acc-test-${acc.id}" class="account-test-msg"></div>
+        </div>
+      `).join("");
+    }
+
+    window.testSavedImapAccount = async (id) => {
+      const msgEl = document.getElementById(`acc-test-${id}`);
+      if (msgEl) {
+        msgEl.style.color = "var(--muted)";
+        msgEl.textContent = "Testando conexão IMAP read-only...";
+      }
+      try {
+        const res = await api("/api/imap/test", {
+          method: "POST",
+          body: JSON.stringify({ accountId: id }),
+        });
+        if (msgEl) {
+          msgEl.style.color = "var(--green)";
+          msgEl.textContent = `✓ Conectado (${res.mailboxCount} pastas${res.gmailExtensions ? " · Gmail X-GM-EXT-1" : ""})`;
+        }
+      } catch (err) {
+        if (msgEl) {
+          msgEl.style.color = "var(--red)";
+          msgEl.textContent = `✗ ${err.message}`;
+        }
+      }
+    };
+
+    document.getElementById("btnTestAllImap").addEventListener("click", async () => {
+      const imapAccounts = state.accounts.filter((a) => a.provider === "imap");
+      await Promise.allSettled(imapAccounts.map((a) => window.testSavedImapAccount(a.id)));
+    });
+
+    document.getElementById("btnNewImap").addEventListener("click", () => {
+      resetAccountForm();
+      document.getElementById("accEmail").focus();
+    });
+
+    window.editAccount = (id) => {
+      const acc = state.accounts.find((a) => a.id === id);
+      if (!acc) return;
+      document.getElementById("formTitle").textContent = `Editando @${acc.alias}`;
+      document.getElementById("accId").value = acc.id;
+      document.getElementById("accProvider").value = acc.provider;
+      document.getElementById("accProvider").disabled = true;
+      document.getElementById("accAlias").value = acc.alias;
+      document.getElementById("accEmail").value = acc.email;
+      document.getElementById("accEmail").disabled = true;
+      document.getElementById("accExternalId").value = acc.externalAccountId;
+      document.getElementById("accExternalId").disabled = true;
+      document.getElementById("accDescription").value = acc.description;
+      document.getElementById("accExcludedLabels").value = acc.excludedLabels.join(", ");
+      document.getElementById("accExcludedSenders").value = acc.excludedSenders.join(", ");
+      document.getElementById("imapTestStatus").textContent = "";
+
+      if (acc.provider === "imap" && acc.imap) {
+        const allBoxes = acc.imap.mailboxes?.length ? acc.imap.mailboxes : [acc.imap.mailbox || "INBOX"];
+        document.getElementById("imapHost").value = acc.imap.host;
+        document.getElementById("imapPort").value = String(acc.imap.port);
+        document.getElementById("imapSecure").checked = Boolean(acc.imap.secure);
+        document.getElementById("imapUsername").value = acc.imap.username;
+        document.getElementById("imapMailbox").value = allBoxes[0] || "INBOX";
+        document.getElementById("imapExtraMailboxes").value = allBoxes.slice(1).join(", ");
+        document.getElementById("imapPassword").value = "";
+        const foldersEl = document.getElementById("imapDiscoveredFolders");
+        foldersEl.style.display = "none";
+        foldersEl.innerHTML = "";
+      }
+      syncProviderFields();
+    };
+
+    window.deleteAccount = async (id) => {
+      if (!confirm("Remover esta conta do CrossMail MCP?")) return;
+      await api(`/api/accounts/${id}`, { method: "DELETE" });
+      showToast("Conta removida.");
+      await loadAccounts();
+    };
+
+    function resetAccountForm() {
+      document.getElementById("formTitle").textContent = "Adicionar Conta IMAP / E-mail";
+      document.getElementById("accountForm").reset();
+      document.getElementById("accId").value = "";
+      document.getElementById("accProvider").disabled = false;
+      document.getElementById("accProvider").value = "imap";
+      document.getElementById("accEmail").disabled = false;
+      document.getElementById("accExternalId").disabled = false;
+      document.getElementById("imapTestStatus").textContent = "";
+      document.getElementById("imapExtraMailboxes").value = "";
+      const foldersEl = document.getElementById("imapDiscoveredFolders");
+      foldersEl.style.display = "none";
+      foldersEl.innerHTML = "";
+      if (state.presets.length > 0) {
+        document.getElementById("imapPreset").value = state.presets[0].id;
+        applyImapPreset(state.presets[0].id);
+      }
+      syncProviderFields();
+    }
+
+    function getImapMailboxesFromForm() {
+      const primary = (document.getElementById("imapMailbox").value || "INBOX").trim() || "INBOX";
+      const extras = document.getElementById("imapExtraMailboxes").value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const seen = new Set();
+      const result = [];
+      for (const box of [primary, ...extras]) {
+        if (!seen.has(box)) {
+          seen.add(box);
+          result.push(box);
+        }
+      }
+      return result.length > 0 ? result : ["INBOX"];
+    }
+
+    function renderDiscoveredFolders(availableMailboxes) {
+      const container = document.getElementById("imapDiscoveredFolders");
+      if (!Array.isArray(availableMailboxes) || availableMailboxes.length === 0) {
+        container.style.display = "none";
+        container.innerHTML = "";
+        return;
+      }
+      const selected = new Set(getImapMailboxesFromForm());
+      container.style.display = "block";
+      container.innerHTML = `
+        <div class="muted" style="margin-bottom:6px;">Pastas encontradas no servidor (clique para adicionar/remover):</div>
+        <div class="row" style="flex-wrap:wrap; gap:6px;">
+          ${availableMailboxes.map((folder) => {
+            const active = selected.has(folder);
+            return `<button type="button" class="btn btn-sm ${active ? "btn-primary" : ""}" data-folder="${escapeHtml(folder)}">${active ? "✓ " : "+ "}${escapeHtml(folder)}</button>`;
+          }).join("")}
+        </div>
+      `;
+      container.querySelectorAll("button[data-folder]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const folder = btn.getAttribute("data-folder");
+          if (!folder) return;
+          const primary = (document.getElementById("imapMailbox").value || "INBOX").trim() || "INBOX";
+          if (folder === primary) return;
+          const extras = document.getElementById("imapExtraMailboxes").value
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const idx = extras.indexOf(folder);
+          if (idx >= 0) {
+            extras.splice(idx, 1);
+          } else {
+            extras.push(folder);
+          }
+          document.getElementById("imapExtraMailboxes").value = extras.join(", ");
+          renderDiscoveredFolders(availableMailboxes);
+        });
+      });
+    }
+
+    document.getElementById("btnResetForm").addEventListener("click", resetAccountForm);
+
+    document.getElementById("btnTestImap").addEventListener("click", async () => {
+      const statusEl = document.getElementById("imapTestStatus");
+      statusEl.style.color = "var(--muted)";
+      statusEl.textContent = "Testando conexão read-only...";
+      const mailboxes = getImapMailboxesFromForm();
+      try {
+        const res = await api("/api/imap/test", {
+          method: "POST",
+          body: JSON.stringify({
+            accountId: document.getElementById("accId").value || undefined,
+            host: document.getElementById("imapHost").value,
+            port: Number(document.getElementById("imapPort").value || 993),
+            secure: document.getElementById("imapSecure").checked,
+            username: document.getElementById("imapUsername").value || document.getElementById("accEmail").value,
+            password: document.getElementById("imapPassword").value || undefined,
+            mailbox: mailboxes[0],
+            mailboxes,
+          }),
+        });
+        statusEl.style.color = "var(--green)";
+        statusEl.textContent = `Conectado! ${res.mailboxCount} pastas${res.gmailExtensions ? " · Gmail X-GM-EXT-1 ativo" : ""}`;
+        renderDiscoveredFolders(res.availableMailboxes);
+      } catch (err) {
+        statusEl.style.color = "var(--red)";
+        statusEl.textContent = err.message;
+      }
+    });
+
+    document.getElementById("accountForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("accId").value;
+      const provider = document.getElementById("accProvider").value;
+      const excludedLabels = document.getElementById("accExcludedLabels").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const excludedSenders = document.getElementById("accExcludedSenders").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const payload = {
+        alias: document.getElementById("accAlias").value,
+        description: document.getElementById("accDescription").value,
+        excludedLabels,
+        excludedSenders,
+      };
+
+      if (provider === "imap") {
+        const passwordVal = document.getElementById("imapPassword").value;
+        const mailboxes = getImapMailboxesFromForm();
+        payload.imap = {
+          host: document.getElementById("imapHost").value,
+          port: Number(document.getElementById("imapPort").value || 993),
+          secure: document.getElementById("imapSecure").checked,
+          username: document.getElementById("imapUsername").value || document.getElementById("accEmail").value,
+          mailbox: mailboxes[0],
+          mailboxes,
+          ...(passwordVal ? { password: passwordVal } : {}),
+        };
+      }
+
+      try {
+        if (id) {
+          await api(`/api/accounts/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+          showToast("Conta atualizada!");
+        } else {
+          payload.provider = provider;
+          payload.email = document.getElementById("accEmail").value;
+          if (provider !== "imap") {
+            payload.externalAccountId = document.getElementById("accExternalId").value;
+          }
+          await api("/api/accounts", { method: "POST", body: JSON.stringify(payload) });
+          showToast("Conta adicionada!");
+        }
+        resetAccountForm();
+        await loadAccounts();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("btnTrutoConnect").addEventListener("click", async () => {
+      try {
+        const data = await api("/api/truto/link-token", { method: "POST", body: JSON.stringify({}) });
+        window.open(data.linkUrl, "_blank", "noopener");
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("btnCopyMcpUrl").addEventListener("click", () => {
+      navigator.clipboard.writeText(document.getElementById("mcpUrlInput").value);
+      showToast("URL MCP copiada!");
+    });
+
+    async function loadTokens() {
+      const data = await api("/api/tokens");
+      const list = document.getElementById("tokensList");
+      if (data.tokens.length === 0) {
+        list.innerHTML = `<p class="muted">Nenhum API token criado.</p>`;
+        return;
+      }
+      list.innerHTML = data.tokens.map((t) => `
+        <div class="account-item space-between">
+          <div>
+            <strong>${escapeHtml(t.label)}</strong>
+            <div style="font-size:12px; color:var(--muted);"><code>${escapeHtml(t.tokenPrefix)}...</code> · Último uso: ${t.lastUsedAt ? new Date(t.lastUsedAt).toLocaleString() : "nunca"}</div>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="deleteToken('${t.id}')">Revogar</button>
+        </div>
+      `).join("");
+    }
+
+    window.deleteToken = async (id) => {
+      await api(`/api/tokens/${id}`, { method: "DELETE" });
+      showToast("Token revogado.");
+      await loadTokens();
+    };
+
+    document.getElementById("tokenForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const label = document.getElementById("tokenLabel").value || "MCP Token";
+      const data = await api("/api/tokens", { method: "POST", body: JSON.stringify({ label }) });
+      document.getElementById("newTokenValue").textContent = data.token;
+      document.getElementById("newTokenBox").style.display = "block";
+      document.getElementById("tokenLabel").value = "";
+      await loadTokens();
+    });
+
+    document.getElementById("btnKillSwitch").addEventListener("click", async () => {
+      if (!confirm("Revogar TODOS os tokens OAuth e API ativos agora?")) return;
+      const res = await api("/api/sessions/revoke-all", { method: "POST" });
+      showToast(`Sessões revogadas (${res.revokedApiTokens} API + ${res.revokedOAuthTokens} OAuth).`);
+      await loadTokens();
+    });
+
+    document.getElementById("searchForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const query = document.getElementById("searchQuery").value;
+      const data = await api("/api/playground/search", { method: "POST", body: JSON.stringify({ query }) });
+      document.getElementById("threadViewer").style.display = "none";
+
+      document.getElementById("searchWarnings").innerHTML = (data.warnings || [])
+        .map((w) => `<span class="pill pill-amber">@${escapeHtml(w.accountAlias)}: ${escapeHtml(w.reason)}</span>`)
+        .join(" ");
+
+      const resultsEl = document.getElementById("searchResults");
+      if (data.results.length === 0) {
+        resultsEl.innerHTML = `<p class="muted" style="margin-top:12px;">Nenhum resultado encontrado.</p>`;
+        return;
+      }
+      resultsEl.innerHTML = data.results.map((r) => `
+        <div class="result-card" onclick="openThread('${escapeHtml(r.accountAlias)}', '${escapeHtml(r.threadId)}')">
+          <div class="space-between">
+            <div>
+              <span class="tag">@${escapeHtml(r.accountAlias)}</span>
+              <strong>${escapeHtml(r.subject)}</strong>
+            </div>
+            <span style="font-size:12px; color:var(--muted);">${new Date(r.date).toLocaleString()}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">De: ${escapeHtml(r.from)}</div>
+          <div style="font-size:13px; color:#cbd5e1; margin-top:6px;">${escapeHtml(r.snippet)}</div>
+        </div>
+      `).join("");
+    });
+
+    window.openThread = async (alias, threadId) => {
+      const data = await api(`/api/playground/thread/${encodeURIComponent(alias)}/${encodeURIComponent(threadId)}`);
+      document.getElementById("threadContent").textContent = JSON.stringify(data, null, 2);
+      document.getElementById("threadViewer").style.display = "block";
+    };
+
+    async function loadAuditLogs() {
+      const data = await api("/api/audit-logs");
+      document.getElementById("auditBody").innerHTML = data.logs.map((l) => `
+        <tr>
+          <td>${new Date(l.createdAt).toLocaleString()}</td>
+          <td><code>${escapeHtml(l.toolName)}</code></td>
+          <td>${escapeHtml(l.accounts.join(", "))}</td>
+          <td>${escapeHtml(l.querySummary)}</td>
+          <td>${l.resultCount}</td>
+          <td>${l.latencyMs}ms</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="color:var(--muted);">Nenhum evento registrado ainda.</td></tr>`;
+    }
+
+    document.getElementById("btnRefreshAudit").addEventListener("click", loadAuditLogs);
+
+    async function loadModules() {
+      const data = await api("/api/modules");
+      const container = document.getElementById("modulesList");
+      const mods = data.modules || [];
+      if (mods.length === 0) {
+        container.innerHTML = `<p class="muted">Nenhum módulo registrado.</p>`;
+        return;
+      }
+      container.innerHTML = mods.map((m) => `
+        <div class="account-item">
+          <div class="space-between">
+            <div>
+              <strong>${escapeHtml(m.name)}</strong>
+              <span style="color:var(--muted); font-size:12px;"> · v${escapeHtml(m.version)} · <code>${escapeHtml(m.id)}</code></span>
+            </div>
+            <div class="row">
+              ${m.readOnly ? `<span class="pill pill-green">Read-Only</span>` : `<span class="pill pill-amber">Read/Write</span>`}
+              <span class="pill ${m.enabled ? "pill-green" : "pill-red"}">${m.enabled ? "Ativo" : "Inativo"}</span>
+              <button class="btn btn-sm" onclick="copyText('${escapeHtml(m.endpoint)}')">Copiar URL</button>
+              <button class="btn btn-sm ${m.enabled ? "btn-danger" : "btn-primary"}" onclick="toggleModule('${escapeHtml(m.id)}', ${!m.enabled})">
+                ${m.enabled ? "Desativar" : "Ativar"}
+              </button>
+            </div>
+          </div>
+          <p class="muted" style="margin:6px 0 6px;">${escapeHtml(m.description)}</p>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Endpoint isolado: <code>${escapeHtml(m.endpoint)}</code></div>
+          <div>
+            ${m.tools.map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.copyText = (text) => {
+      navigator.clipboard.writeText(text);
+      showToast("URL copiada!");
+    };
+
+    window.toggleModule = async (id, enabled) => {
+      try {
+        await api(`/api/modules/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ enabled }),
+        });
+        showToast(enabled ? `Módulo '${id}' ativado.` : `Módulo '${id}' desativado.`);
+        await loadModules();
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    document.getElementById("btnRefreshModules").addEventListener("click", loadModules);
+
+    async function bootstrap() {
+      await loadStatus();
+      await loadPresets();
+      syncProviderFields();
+      await loadAccounts();
+      await loadModules();
+    }
+
+    bootstrap().catch(() => {});
+  </script>
+</body>
+</html>
